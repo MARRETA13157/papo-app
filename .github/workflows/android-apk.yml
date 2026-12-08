@@ -12,7 +12,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
       - name: Create Android project
         shell: bash
         run: |
@@ -83,8 +82,9 @@ jobs:
             @Override protected void onDestroy(){ if(web!=null){web.destroy();web=null;}super.onDestroy(); }
           }
           EOF
-      - name: Build debug APK
+      - name: Accept SDK licenses and build debug APK
         run: |
+          yes | sdkmanager --licenses || true
           sdkmanager "platforms;android-35" "build-tools;35.0.0"
           gradle --no-daemon -p android assembleDebug
       - uses: actions/upload-artifact@v4
