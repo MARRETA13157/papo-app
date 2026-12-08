@@ -62,10 +62,9 @@ jobs:
             @Override protected void onDestroy(){if(web!=null){web.destroy();web=null;}super.onDestroy();}
           }
           EOF
-      - name: Accept SDK licenses and build debug APK
+      - name: Install Android packages and build debug APK
         run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
           gradle --no-daemon -p android assembleDebug
       - uses: actions/upload-artifact@v4
         with:
