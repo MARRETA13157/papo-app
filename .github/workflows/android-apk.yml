@@ -12,6 +12,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: android-actions/setup-android@v3
       - name: Create Android project
         shell: bash
         run: |
@@ -43,49 +44,28 @@ jobs:
             <uses-permission android:name="android.permission.RECORD_AUDIO" />
             <uses-permission android:name="android.permission.CAMERA" />
             <application android:theme="@android:style/Theme.Material.Light.NoActionBar" android:label="Papo" android:usesCleartextTraffic="false" android:allowBackup="false">
-              <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="portrait">
-                <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
-              </activity>
+              <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="portrait"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
             </application>
           </manifest>
           EOF
           cat > android/app/src/main/java/com/marreta/papo/MainActivity.java <<'EOF'
           package com.marreta.papo;
-          import android.Manifest;
-          import android.app.Activity;
-          import android.content.Intent;
-          import android.content.pm.PackageManager;
-          import android.net.Uri;
-          import android.os.Bundle;
-          import android.webkit.*;
-          import android.widget.Toast;
+          import android.Manifest; import android.app.Activity; import android.content.Intent; import android.content.pm.PackageManager; import android.net.Uri; import android.os.Bundle; import android.webkit.*; import android.widget.Toast;
           public class MainActivity extends Activity {
-            private static final int MEDIA=1;
-            private WebView web;
-            private PermissionRequest pending;
-            private boolean trusted(Uri u) { return u != null && "https".equals(u.getScheme()) && "marreta13157.github.io".equals(u.getHost()) && (u.getPath()==null || u.getPath().startsWith("/papo-app")); }
-            @Override public void onCreate(Bundle b) {
-              super.onCreate(b);
-              web=new WebView(this);
-              WebSettings s=web.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW); s.setMediaPlaybackRequiresUserGesture(true);
-              web.setWebViewClient(new WebViewClient(){
-                @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { Uri u=r.getUrl(); if(trusted(u)) return false; try { startActivity(new Intent(Intent.ACTION_VIEW,u)); } catch(Exception e) { Toast.makeText(MainActivity.this,"Não foi possível abrir o link",Toast.LENGTH_SHORT).show(); } return true; }
-              });
-              web.setWebChromeClient(new WebChromeClient(){
-                @Override public void onPermissionRequest(PermissionRequest r) { runOnUiThread(()->{ if(!trusted(Uri.parse(r.getOrigin().toString()))) { r.deny(); return; } boolean audio=false,camera=false; for(String x:r.getResources()){ if(PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(x)) audio=true; if(PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(x)) camera=true; } if((!audio||checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)&&(!camera||checkSelfPermission(Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED)){r.grant(r.getResources());return;} pending=r; String[] p=audio&&camera?new String[]{Manifest.permission.RECORD_AUDIO,Manifest.permission.CAMERA}:audio?new String[]{Manifest.permission.RECORD_AUDIO}:new String[]{Manifest.permission.CAMERA}; requestPermissions(p,MEDIA); }); }
-                @Override public boolean onCreateWindow(WebView v,boolean d,boolean g,android.os.Message m){ WebView.HitTestResult h=v.getHitTestResult(); if(h!=null&&h.getExtra()!=null){try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(h.getExtra())));}catch(Exception ignored){}} return false; }
-              });
-              setContentView(web); web.loadUrl("https://marreta13157.github.io/papo-app/");
-            }
-            @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] results){ super.onRequestPermissionsResult(requestCode,permissions,results); if(requestCode==MEDIA&&pending!=null){ boolean ok=results.length>0; for(int x:results) ok &= x==PackageManager.PERMISSION_GRANTED; if(ok) pending.grant(pending.getResources()); else pending.deny(); pending=null; } }
-            @Override public void onBackPressed(){ if(web!=null&&web.canGoBack())web.goBack();else super.onBackPressed(); }
-            @Override protected void onDestroy(){ if(web!=null){web.destroy();web=null;}super.onDestroy(); }
+            private static final int MEDIA=1; private WebView web; private PermissionRequest pending;
+            private boolean trusted(Uri u) { return u!=null && "https".equals(u.getScheme()) && "marreta13157.github.io".equals(u.getHost()) && (u.getPath()==null || u.getPath().startsWith("/papo-app")); }
+            @Override public void onCreate(Bundle b) { super.onCreate(b); web=new WebView(this); WebSettings s=web.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW); s.setMediaPlaybackRequiresUserGesture(true);
+              web.setWebViewClient(new WebViewClient(){ @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){ Uri u=r.getUrl(); if(trusted(u))return false; try{startActivity(new Intent(Intent.ACTION_VIEW,u));}catch(Exception e){Toast.makeText(MainActivity.this,"Não foi possível abrir o link",Toast.LENGTH_SHORT).show();}return true;} });
+              web.setWebChromeClient(new WebChromeClient(){ @Override public void onPermissionRequest(PermissionRequest r){runOnUiThread(()->{if(!trusted(Uri.parse(r.getOrigin().toString()))){r.deny();return;}boolean a=false,c=false;for(String x:r.getResources()){if(PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(x))a=true;if(PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(x))c=true;}if((!a||checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)&&(!c||checkSelfPermission(Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED)){r.grant(r.getResources());return;}pending=r;requestPermissions(a&&c?new String[]{Manifest.permission.RECORD_AUDIO,Manifest.permission.CAMERA}:a?new String[]{Manifest.permission.RECORD_AUDIO}:new String[]{Manifest.permission.CAMERA},MEDIA);});} @Override public boolean onCreateWindow(WebView v,boolean d,boolean g,android.os.Message m){WebView.HitTestResult h=v.getHitTestResult();if(h!=null&&h.getExtra()!=null)try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(h.getExtra())));}catch(Exception ignored){}return false;} }); setContentView(web);web.loadUrl("https://marreta13157.github.io/papo-app/"); }
+            @Override public void onRequestPermissionsResult(int q,String[] p,int[] r){super.onRequestPermissionsResult(q,p,r);if(q==MEDIA&&pending!=null){boolean ok=r.length>0;for(int x:r)ok&=x==PackageManager.PERMISSION_GRANTED;if(ok)pending.grant(pending.getResources());else pending.deny();pending=null;}}
+            @Override public void onBackPressed(){if(web!=null&&web.canGoBack())web.goBack();else super.onBackPressed();}
+            @Override protected void onDestroy(){if(web!=null){web.destroy();web=null;}super.onDestroy();}
           }
           EOF
       - name: Accept SDK licenses and build debug APK
         run: |
-          yes | sdkmanager --licenses || true
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
           gradle --no-daemon -p android assembleDebug
       - uses: actions/upload-artifact@v4
         with:
